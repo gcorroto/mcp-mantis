@@ -51,7 +51,7 @@
           "reason": "invalid arguments become an isError result in 2.x (cases tagged #invalid-args)"
         }
       ],
-      "issue": null,
+      "issue": "GR0-1701",
       "passes": false,
       "attempts": 0,
       "openFingerprints": [],
