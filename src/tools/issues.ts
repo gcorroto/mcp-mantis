@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import type { EnumGroup } from '../constants.js';
@@ -14,7 +14,9 @@ import {
   customFieldEntry,
   enrichIssue,
   handler,
+  integer,
   jsonResult,
+  registerTool,
   ref,
   runWithConcurrency,
   unwrapIssue,
@@ -126,21 +128,22 @@ const fieldsSchema = z
 
 export function registerIssueTools(server: McpServer, client: MantisRestClient): void {
   // --- get_issue ----------------------------------------------------------
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_get_issue',
     {
       title: 'Get issue',
       description:
         'Returns one issue by id with every field: description, steps to reproduce, notes, attachments, relationships, custom fields and history. Notes are always included.',
-      inputSchema: {
-        issue_id: z.number().int().positive().describe('Numeric issue id, e.g. 1239.'),
+      inputSchema: z.object({
+        issue_id: integer.positive().describe('Numeric issue id, e.g. 1239.'),
         select: z
           .string()
           .optional()
           .describe(
             'Comma-separated fields to include (server-side projection), e.g. "id,summary,status,notes".',
           ),
-      },
+      }),
       annotations: READ_ONLY,
     },
     handler(async ({ issue_id, select }) => {
@@ -150,19 +153,16 @@ export function registerIssueTools(server: McpServer, client: MantisRestClient):
   );
 
   // --- get_issues (batch) -------------------------------------------------
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_get_issues',
     {
       title: 'Get multiple issues',
       description:
         'Fetch several issues by id in one call (max 5 concurrent). Missing/inaccessible ids return null at their position instead of failing the whole call. Includes requested/found/failed counters.',
-      inputSchema: {
-        ids: z
-          .array(z.number().int().positive())
-          .min(1)
-          .max(50)
-          .describe('Issue ids to fetch (1–50).'),
-      },
+      inputSchema: z.object({
+        ids: z.array(integer.positive()).min(1).max(50).describe('Issue ids to fetch (1–50).'),
+      }),
       annotations: READ_ONLY,
     },
     handler(async ({ ids }) => {
@@ -180,7 +180,8 @@ export function registerIssueTools(server: McpServer, client: MantisRestClient):
   );
 
   // --- list_issues --------------------------------------------------------
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_list_issues',
     {
       title: 'List issues',
@@ -190,25 +191,19 @@ export function registerIssueTools(server: McpServer, client: MantisRestClient):
         'Filter server-side by project_id / stored filter_id. The status, assigned_to, reporter_id and date ' +
         'filters are applied client-side (the REST API lacks them); when active, multiple pages are scanned ' +
         '(up to 500 issues). Use status="open" for all not-yet-resolved issues. Omit project_id to span all projects.',
-      inputSchema: {
-        project_id: z.number().int().positive().optional(),
-        filter_id: z
-          .number()
-          .int()
+      inputSchema: z.object({
+        project_id: integer.positive().optional(),
+        filter_id: integer
           .positive()
           .optional()
           .describe('Stored Mantis filter id (see mantis_list_filters).'),
-        page: z.number().int().positive().optional().describe('1-based page number (default 1).'),
-        page_size: z.number().int().positive().optional().describe('Issues per page (default 50).'),
-        assigned_to: z
-          .number()
-          .int()
+        page: integer.positive().optional().describe('1-based page number (default 1).'),
+        page_size: integer.positive().optional().describe('Issues per page (default 50).'),
+        assigned_to: integer
           .positive()
           .optional()
           .describe('Handler/assignee user id (client-side filter).'),
-        reporter_id: z
-          .number()
-          .int()
+        reporter_id: integer
           .positive()
           .optional()
           .describe('Reporter user id (client-side filter).'),
@@ -226,7 +221,7 @@ export function registerIssueTools(server: McpServer, client: MantisRestClient):
               'Fields needed by the active filters are always fetched even if omitted here.',
           ),
         ...dateFilterSchema,
-      },
+      }),
       annotations: READ_ONLY,
     },
     handler(
@@ -333,20 +328,17 @@ export function registerIssueTools(server: McpServer, client: MantisRestClient):
   );
 
   // --- get_issue_attachment ----------------------------------------------
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_get_issue_attachment',
     {
       title: 'Get issue attachment',
       description:
         'Downloads an attachment of an issue. Image attachments are returned as a viewable image; other files as base64 with metadata. Find file ids in an issue\'s "attachments" array.',
-      inputSchema: {
-        issue_id: z.number().int().positive(),
-        file_id: z
-          .number()
-          .int()
-          .positive()
-          .describe('Attachment id from the issue "attachments" array.'),
-      },
+      inputSchema: z.object({
+        issue_id: integer.positive(),
+        file_id: integer.positive().describe('Attachment id from the issue "attachments" array.'),
+      }),
       annotations: READ_ONLY,
     },
     handler(async ({ issue_id, file_id }) => {
@@ -380,7 +372,8 @@ export function registerIssueTools(server: McpServer, client: MantisRestClient):
   if (client.isReadonly) return;
 
   // --- update_issue -------------------------------------------------------
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_update_issue',
     {
       title: 'Update issue',
@@ -392,8 +385,8 @@ export function registerIssueTools(server: McpServer, client: MantisRestClient):
 - custom_fields: [{ field: {id|name}, value: "<string>" }]
 
 When resolving an issue set BOTH status and resolution (or use mantis_resolve_issue). Use "note" to append a comment (e.g. the reason for the change) in the same call. Use dry_run to preview the payload.`,
-      inputSchema: {
-        id: z.number().int().positive().describe('Numeric issue id to update.'),
+      inputSchema: z.object({
+        id: integer.positive().describe('Numeric issue id to update.'),
         fields: z.preprocess((v) => {
           if (typeof v !== 'string') return v;
           try {
@@ -414,7 +407,7 @@ When resolving an issue set BOTH status and resolution (or use mantis_resolve_is
         dry_run: z
           .preprocess(coerceBool, z.boolean().optional())
           .describe('If true, return the patch that would be sent without applying it.'),
-      },
+      }),
       annotations: WRITE,
     },
     handler(async ({ id, fields, note, note_private, dry_run }) => {
@@ -452,15 +445,16 @@ When resolving an issue set BOTH status and resolution (or use mantis_resolve_is
   );
 
   // --- resolve_issue ------------------------------------------------------
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_resolve_issue',
     {
       title: 'Resolve issue',
       description:
         'Marks an issue as resolved by setting BOTH status and resolution in one call (avoids leaving resolution as "open"). ' +
         'Defaults: status="resuelta", resolution="fixed" — override with names valid on this instance (see mantis_get_enums). Optionally append a note.',
-      inputSchema: {
-        id: z.number().int().positive().describe('Numeric issue id to resolve.'),
+      inputSchema: z.object({
+        id: integer.positive().describe('Numeric issue id to resolve.'),
         status: z.string().optional().describe('Target status name (default "resuelta").'),
         resolution: z.string().optional().describe('Resolution name (default "fixed").'),
         note: z.string().min(1).optional().describe('Optional note explaining the resolution.'),
@@ -468,7 +462,7 @@ When resolving an issue set BOTH status and resolution (or use mantis_resolve_is
         dry_run: z
           .preprocess(coerceBool, z.boolean().optional())
           .describe('Preview without applying.'),
-      },
+      }),
       annotations: WRITE,
     },
     handler(async ({ id, status, resolution, note, note_private, dry_run }) => {
@@ -494,16 +488,17 @@ When resolving an issue set BOTH status and resolution (or use mantis_resolve_is
   );
 
   // --- assign_issue -------------------------------------------------------
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_assign_issue',
     {
       title: 'Assign issue',
       description:
         'Assigns an issue to a handler (by login name or user id) and optionally changes its status in the same call. Optionally append a note.',
-      inputSchema: {
-        id: z.number().int().positive().describe('Numeric issue id.'),
+      inputSchema: z.object({
+        id: integer.positive().describe('Numeric issue id.'),
         handler: z
-          .union([z.string(), z.number().int().positive()])
+          .union([z.string(), integer.positive()])
           .describe('Handler login name (resolved via project members) or numeric user id.'),
         status: z.string().optional().describe('Optional new status name (e.g. "asignada").'),
         note: z.string().min(1).optional().describe('Optional note.'),
@@ -511,7 +506,7 @@ When resolving an issue set BOTH status and resolution (or use mantis_resolve_is
         dry_run: z
           .preprocess(coerceBool, z.boolean().optional())
           .describe('Preview without applying.'),
-      },
+      }),
       annotations: WRITE,
     },
     handler(async ({ id, handler: handlerValue, status, note, note_private, dry_run }) => {
