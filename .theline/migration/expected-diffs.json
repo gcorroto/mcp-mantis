@@ -1,0 +1,15 @@
+[
+  {
+    "checkpoint": "contract",
+    "target": "capabilities",
+    "path": "/tools/listChanged",
+    "kind": "extra",
+    "reason": "the 2.x server advertises tools.listChanged"
+  },
+  {
+    "checkpoint": "behavior",
+    "target": "*",
+    "kind": "error",
+    "reason": "invalid arguments become an isError result in 2.x (cases tagged #invalid-args)"
+  }
+]
