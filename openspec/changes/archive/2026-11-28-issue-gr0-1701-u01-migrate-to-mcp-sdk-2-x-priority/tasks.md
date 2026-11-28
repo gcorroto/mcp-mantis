@@ -21,6 +21,8 @@ SDK-generated validation messages for invalid arguments. The original lockfile r
 which also returned `isError: true` in these cases. Tool discovery matched in all four read-only
 and search combinations, and startup matched in nine configurations plus the MCP handshake.
 
-The parity retry matched all 20 corpus cases, including the seven missing-argument messages.
-Those calls returned SDK 2.x tool results with `isError: true`. The retry also matched tool
-discovery in all four configurations and verified startup diagnostics and exit codes locally.
+After review, the local comparison against the original matched 13 of 20 corpus cases exactly.
+The other seven returned native SDK 2.x validation messages with `isError: true`, as recorded
+in TheLine's intended decisions. Tool discovery matched in all four configurations. Startup
+stdout, stderr and exit codes matched in nine configurations after normalizing checkout paths.
+The stdio smoke test also verified the SDK 2.x protocol error for an unavailable search tool.

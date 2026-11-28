@@ -32,12 +32,17 @@ function startMcp(t, { search = false } = {}) {
   function send(message) {
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
   }
-  async function request(method, params) {
+  async function requestResponse(method, params) {
     send({ id: ++id, method, params });
     const line = await lines.next();
     assert.equal(line.done, false, stderr);
     const response = JSON.parse(line.value);
     assert.equal(response.id, id);
+    return response;
+  }
+
+  async function request(method, params) {
+    const response = await requestResponse(method, params);
     assert.equal(response.error, undefined);
     return response.result;
   }
@@ -58,12 +63,12 @@ function startMcp(t, { search = false } = {}) {
     return stderr;
   }
 
-  return { baseUrl, initialize, request, close };
+  return { baseUrl, initialize, request, requestResponse, close };
 }
 
 // npm test builds dist before running this smoke test.
 test('serves the MCP contract over stdio', { timeout: 10_000 }, async (t) => {
-  const { baseUrl, initialize, request, close } = startMcp(t);
+  const { baseUrl, initialize, request, requestResponse, close } = startMcp(t);
   const initialized = await initialize();
   assert.equal(initialized.serverInfo.name, 'mcp-stdio-mantis-soap');
 
@@ -99,15 +104,14 @@ test('serves the MCP contract over stdio', { timeout: 10_000 }, async (t) => {
   });
   assert.equal(invalid.isError, true);
 
-  const unavailable = await request('tools/call', {
+  const unavailable = await requestResponse('tools/call', {
     name: 'mantis_search_index_status',
     arguments: {},
   });
-  assert.deepEqual(unavailable, {
-    content: [
-      { type: 'text', text: 'MCP error -32602: Tool mantis_search_index_status not found' },
-    ],
-    isError: true,
+  assert.equal(unavailable.result, undefined);
+  assert.deepEqual(unavailable.error, {
+    code: -32602,
+    message: 'Tool mantis_search_index_status not found',
   });
 
   const stderr = await close();
@@ -134,19 +138,15 @@ test('reports missing required arguments in MCP tool results', { timeout: 10_000
     ['mantis_search_issues', { query: 'string' }, {}],
   ];
   for (const [name, required, args] of cases) {
-    const issues = Object.entries(required).map(([field, expected]) => ({
-      code: 'invalid_type',
-      expected,
-      received: 'undefined',
-      path: [field],
-      message: 'Required',
-    }));
+    const issues = Object.entries(required).map(
+      ([field, expected]) => `${field}: Invalid input: expected ${expected}, received undefined`,
+    );
     const result = await request('tools/call', { name, arguments: args });
     assert.deepEqual(result, {
       content: [
         {
           type: 'text',
-          text: `MCP error -32602: Input validation error: Invalid arguments for tool ${name}: ${JSON.stringify(issues, null, 2)}`,
+          text: `Input validation error: Invalid arguments for tool ${name}: ${issues.join(', ')}`,
         },
       ],
       isError: true,

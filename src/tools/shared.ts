@@ -1,7 +1,6 @@
 import {
   type CallToolResult,
   type McpServer,
-  ProtocolErrorCode,
   type StandardSchemaWithJSON,
   type ToolAnnotations,
   type ToolCallback,
@@ -69,30 +68,6 @@ export function registerTool<S extends z.ZodObject>(
     '~standard': {
       ...standard,
       jsonSchema: { ...standard.jsonSchema, input: () => describeToolInput(config.inputSchema) },
-      async validate(args) {
-        const parsed = await config.inputSchema.safeParseAsync(args, { reportInput: true });
-        if (parsed.success) return { value: parsed.data };
-
-        const issues = parsed.error.issues.map((issue) => {
-          if (issue.code !== 'invalid_type' || issue.input !== undefined) return undefined;
-          return {
-            code: issue.code,
-            expected: issue.expected,
-            received: 'undefined',
-            path: issue.path,
-            message: 'Required',
-          };
-        });
-
-        if (issues.every((issue) => issue !== undefined)) {
-          // Preserve the original missing-argument text. The SDK catches this Error
-          // and returns it in a tool result with isError: true.
-          throw new Error(
-            `MCP error ${ProtocolErrorCode.InvalidParams}: Input validation error: Invalid arguments for tool ${name}: ${JSON.stringify(issues, null, 2)}`,
-          );
-        }
-        return { issues: parsed.error.issues.map(({ message, path }) => ({ message, path })) };
-      },
     },
   };
   const tool = server.registerTool(name, { ...config, inputSchema }, callback);
