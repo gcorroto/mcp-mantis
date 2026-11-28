@@ -5,8 +5,7 @@ import { createInterface } from 'node:readline';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// npm test builds dist before running this smoke test.
-test('serves the MCP contract over stdio', { timeout: 10_000 }, async (t) => {
+function startMcp(t, { search = false } = {}) {
   const entryPoint = fileURLToPath(new URL('../dist/mcp.js', import.meta.url));
   const baseUrl = 'http://127.0.0.1:9/api/rest/index.php';
   const child = spawn(process.execPath, [entryPoint], {
@@ -16,7 +15,7 @@ test('serves the MCP contract over stdio', { timeout: 10_000 }, async (t) => {
       MANTIS_REST_BASE_URL: baseUrl,
       MANTIS_TOKEN: '',
       MANTIS_READONLY: 'false',
-      MANTIS_SEARCH_ENABLED: 'false',
+      MANTIS_SEARCH_ENABLED: String(search),
     },
   });
   const closed = once(child, 'close');
@@ -43,13 +42,30 @@ test('serves the MCP contract over stdio', { timeout: 10_000 }, async (t) => {
     return response.result;
   }
 
-  const initialized = await request('initialize', {
-    protocolVersion: '2025-11-25',
-    capabilities: {},
-    clientInfo: { name: 'mcp-smoke-test', version: '1.0.0' },
-  });
+  async function initialize() {
+    const result = await request('initialize', {
+      protocolVersion: '2025-11-25',
+      capabilities: {},
+      clientInfo: { name: 'mcp-smoke-test', version: '1.0.0' },
+    });
+    send({ method: 'notifications/initialized' });
+    return result;
+  }
+
+  async function close() {
+    child.stdin.end();
+    assert.deepEqual(await closed, [0, null]);
+    return stderr;
+  }
+
+  return { baseUrl, initialize, request, close };
+}
+
+// npm test builds dist before running this smoke test.
+test('serves the MCP contract over stdio', { timeout: 10_000 }, async (t) => {
+  const { baseUrl, initialize, request, close } = startMcp(t);
+  const initialized = await initialize();
   assert.equal(initialized.serverInfo.name, 'mcp-stdio-mantis-soap');
-  send({ method: 'notifications/initialized' });
 
   const { tools } = await request('tools/list');
   const update = tools.find(({ name }) => name === 'mantis_update_issue');
@@ -94,12 +110,47 @@ test('serves the MCP contract over stdio', { timeout: 10_000 }, async (t) => {
     isError: true,
   });
 
-  child.stdin.end();
-  assert.deepEqual(await closed, [0, null]);
+  const stderr = await close();
   assert.ok(
     stderr.includes(
       `[mantis-mcp] connected | baseUrl=${baseUrl} | token=MISSING | mode=read-write | search=off\n`,
     ),
     stderr,
   );
+});
+
+test('reports missing required arguments in MCP tool results', { timeout: 10_000 }, async (t) => {
+  const { initialize, request, close } = startMcp(t, { search: true });
+  await initialize();
+
+  const cases = [
+    ['mantis_get_config', { options: 'array' }, {}],
+    ['mantis_get_issue', { issue_id: 'number' }, {}],
+    ['mantis_get_issue_attachment', { issue_id: 'number' }, { file_id: 1 }],
+    ['mantis_get_issue_attachment', { issue_id: 'number', file_id: 'number' }, {}],
+    ['mantis_get_issues', { ids: 'array' }, {}],
+    ['mantis_get_project', { project_id: 'number' }, {}],
+    ['mantis_list_project_users', { project_id: 'number' }, {}],
+    ['mantis_search_issues', { query: 'string' }, {}],
+  ];
+  for (const [name, required, args] of cases) {
+    const issues = Object.entries(required).map(([field, expected]) => ({
+      code: 'invalid_type',
+      expected,
+      received: 'undefined',
+      path: [field],
+      message: 'Required',
+    }));
+    const result = await request('tools/call', { name, arguments: args });
+    assert.deepEqual(result, {
+      content: [
+        {
+          type: 'text',
+          text: `MCP error -32602: Input validation error: Invalid arguments for tool ${name}: ${JSON.stringify(issues, null, 2)}`,
+        },
+      ],
+      isError: true,
+    });
+  }
+  await close();
 });

@@ -20,3 +20,7 @@ The 20-case corpus and 41 deterministic fixture cases matched the original apart
 SDK-generated validation messages for invalid arguments. The original lockfile resolves SDK 1.29.0,
 which also returned `isError: true` in these cases. Tool discovery matched in all four read-only
 and search combinations, and startup matched in nine configurations plus the MCP handshake.
+
+The parity retry matched all 20 corpus cases, including the seven missing-argument messages.
+Those calls returned SDK 2.x tool results with `isError: true`. The retry also matched tool
+discovery in all four configurations and verified startup diagnostics and exit codes locally.
