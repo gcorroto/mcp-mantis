@@ -1,19 +1,78 @@
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type {
+  CallToolResult,
+  McpServer,
+  StandardSchemaWithJSON,
+  ToolAnnotations,
+  ToolCallback,
+} from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import { MantisApiError, type MantisRestClient } from '../mantis.js';
 
+// Zod 4's int() rejects integers outside the safe-integer range.
+export const integer = z.number().refine(Number.isInteger).meta({ type: 'integer' });
+
 /** MantisBT reference: at least one of id or name must be provided. */
 export const ref = z
-  .object({ id: z.number().int().optional(), name: z.string().optional() })
+  .object({ id: integer.optional(), name: z.string().optional() })
   .refine((o) => o.id !== undefined || o.name !== undefined, {
     message: "At least one of 'id' or 'name' must be provided",
-  });
+  })
+  .meta({ mantisReference: true });
 
 export const customFieldEntry = z.object({
   field: ref.describe('Custom field reference: { id } or { name }'),
-  value: z.coerce.string().describe('Field value as string'),
+  // The original coercion also converted an omitted value to "undefined".
+  value: z.coerce.string().optional().transform(String).describe('Field value as string'),
 });
+
+function describeToolInput(schema: z.ZodObject) {
+  const json = z.toJSONSchema(schema, { target: 'draft-07', io: 'input' });
+  let firstReference: string | undefined;
+
+  function visit(node: z.core.JSONSchema.BaseSchema | boolean, pointer: string): void {
+    if (typeof node === 'boolean') return;
+    if (node.mantisReference) {
+      delete node.mantisReference;
+      if (firstReference !== undefined) {
+        node.$ref = firstReference;
+        delete node.type;
+        delete node.properties;
+        return;
+      }
+      firstReference = pointer;
+    }
+    const properties = Object.entries(node.properties ?? {});
+    // The original listing described stripped keys as additionalProperties: false.
+    if (properties.length > 0) node.additionalProperties ??= false;
+    for (const [name, property] of properties) {
+      const token = name.replaceAll('~', '~0').replaceAll('/', '~1');
+      visit(property, `${pointer}/properties/${token}`);
+    }
+    if (node.items && !Array.isArray(node.items)) visit(node.items, `${pointer}/items`);
+    node.anyOf?.forEach((option, index) => visit(option, `${pointer}/anyOf/${index}`));
+  }
+
+  visit(json, '#');
+  return json;
+}
+
+export function registerTool<S extends z.ZodObject>(
+  server: McpServer,
+  name: string,
+  config: { title: string; description: string; annotations: ToolAnnotations; inputSchema: S },
+  callback: ToolCallback<StandardSchemaWithJSON<z.input<S>, z.output<S>>>,
+): void {
+  const standard = config.inputSchema['~standard'];
+  const inputSchema: StandardSchemaWithJSON<z.input<S>, z.output<S>> = {
+    '~standard': {
+      ...standard,
+      jsonSchema: { ...standard.jsonSchema, input: () => describeToolInput(config.inputSchema) },
+    },
+  };
+  const tool = server.registerTool(name, { ...config, inputSchema }, callback);
+  tool.execution = { taskSupport: 'forbidden' };
+}
 
 export function jsonResult(data: unknown): CallToolResult {
   return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };

@@ -1,9 +1,9 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import { RELATIONSHIP_NAME_TO_ID } from '../constants.js';
 import { MantisApiError, type MantisRestClient } from '../mantis.js';
-import { handler, jsonResult } from './shared.js';
+import { handler, integer, jsonResult, registerTool } from './shared.js';
 
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false } as const;
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true } as const;
@@ -21,19 +21,20 @@ function resolveRelationshipTypeId(value: string | number): number {
 }
 
 export function registerRelationshipTools(server: McpServer, client: MantisRestClient): void {
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_add_relationship',
     {
       title: 'Add issue relationship',
       description:
         'Links two issues. type is one of: related_to, duplicate_of, has_duplicate, depends_on (parent_of), blocks (child_of) — or a numeric type id.',
-      inputSchema: {
-        issue_id: z.number().int().positive().describe('Source issue id.'),
-        target_id: z.number().int().positive().describe('Target (other) issue id.'),
+      inputSchema: z.object({
+        issue_id: integer.positive().describe('Source issue id.'),
+        target_id: integer.positive().describe('Target (other) issue id.'),
         type: z
-          .union([z.string(), z.number().int().nonnegative()])
+          .union([z.string(), integer.nonnegative()])
           .describe('Relationship type name or numeric id.'),
-      },
+      }),
       annotations: WRITE,
     },
     handler(async ({ issue_id, target_id, type }) => {
@@ -43,15 +44,16 @@ export function registerRelationshipTools(server: McpServer, client: MantisRestC
     }),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_remove_relationship',
     {
       title: 'Remove issue relationship',
       description: 'Removes a relationship from an issue by relationship id.',
-      inputSchema: {
-        issue_id: z.number().int().positive().describe('Issue id owning the relationship.'),
-        relationship_id: z.number().int().positive().describe('Relationship id to delete.'),
-      },
+      inputSchema: z.object({
+        issue_id: integer.positive().describe('Issue id owning the relationship.'),
+        relationship_id: integer.positive().describe('Relationship id to delete.'),
+      }),
       annotations: DESTRUCTIVE,
     },
     handler(async ({ issue_id, relationship_id }) => {
