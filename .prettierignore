@@ -1,1 +1,4 @@
 openspec/
+
+# Ficheros de TheLine (migración verificada)
+.theline/
