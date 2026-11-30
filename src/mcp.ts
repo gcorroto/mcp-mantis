@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 
 import { config } from './config.js';
 import { MantisRestClient } from './mantis.js';
@@ -7,10 +7,7 @@ import { createMcpServer } from './server.js';
 
 // stdio transport owns stdout for the MCP protocol; only ever log to stderr.
 const client = new MantisRestClient(config.mantis);
-const server = createMcpServer(client, config.search);
-const transport = new StdioServerTransport();
-
-await server.connect(transport);
+serveStdio(() => createMcpServer(client, config.search));
 
 const status = client.getStatus();
 console.error(

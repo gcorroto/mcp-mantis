@@ -1,0 +1,58 @@
+[
+  {
+    "hash": "04c58e5205d2",
+    "decision": "intended",
+    "note": "Mensaje de validación de argumentos inválidos: formato nuevo de zod 4 / SDK 2.x (esperado en esta migración).",
+    "by": "u-1",
+    "at": "2026-11-28T18:16:16.859Z",
+    "unitId": "u01"
+  },
+  {
+    "hash": "616b15f5faa6",
+    "decision": "intended",
+    "note": "Mensaje de validación de argumentos inválidos: formato nuevo de zod 4 / SDK 2.x (esperado en esta migración).",
+    "by": "u-1",
+    "at": "2026-11-28T18:16:16.859Z",
+    "unitId": "u01"
+  },
+  {
+    "hash": "4bfc0df27462",
+    "decision": "intended",
+    "note": "Mensaje de validación de argumentos inválidos: formato nuevo de zod 4 / SDK 2.x (esperado en esta migración).",
+    "by": "u-1",
+    "at": "2026-11-28T18:16:16.859Z",
+    "unitId": "u01"
+  },
+  {
+    "hash": "5a40a6160b55",
+    "decision": "intended",
+    "note": "Mensaje de validación de argumentos inválidos: formato nuevo de zod 4 / SDK 2.x (esperado en esta migración).",
+    "by": "u-1",
+    "at": "2026-11-28T18:16:16.859Z",
+    "unitId": "u01"
+  },
+  {
+    "hash": "4d542cd7c405",
+    "decision": "intended",
+    "note": "Mensaje de validación de argumentos inválidos: formato nuevo de zod 4 / SDK 2.x (esperado en esta migración).",
+    "by": "u-1",
+    "at": "2026-11-28T18:16:16.859Z",
+    "unitId": "u01"
+  },
+  {
+    "hash": "6a74acf408c0",
+    "decision": "intended",
+    "note": "Mensaje de validación de argumentos inválidos: formato nuevo de zod 4 / SDK 2.x (esperado en esta migración).",
+    "by": "u-1",
+    "at": "2026-11-28T18:16:16.859Z",
+    "unitId": "u01"
+  },
+  {
+    "hash": "4dfcfd5a8253",
+    "decision": "intended",
+    "note": "Mensaje de validación de argumentos inválidos: formato nuevo de zod 4 / SDK 2.x (esperado en esta migración).",
+    "by": "u-1",
+    "at": "2026-11-28T18:16:16.859Z",
+    "unitId": "u01"
+  }
+]

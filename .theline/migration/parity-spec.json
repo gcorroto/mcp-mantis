@@ -1,0 +1,174 @@
+{
+  "kind": "mcp",
+  "side": {
+    "command": "node",
+    "args": [
+      "dist/mcp.js"
+    ],
+    "env": {
+      "MANTIS_REST_BASE_URL": "http://127.0.0.1:9/api/rest/index.php",
+      "MANTIS_TOKEN": "test",
+      "MANTIS_READONLY": "false",
+      "MANTIS_SEARCH_ENABLED": "true",
+      "PORT": "9",
+      "HOST": "127.0.0.1"
+    }
+  },
+  "corpus": [
+    {
+      "id": "mantis_get_config#minimal",
+      "tool": "mantis_get_config",
+      "arguments": {
+        "options": [
+          "test"
+        ]
+      }
+    },
+    {
+      "id": "mantis_get_config#invalid-args",
+      "tool": "mantis_get_config",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_get_enums#minimal",
+      "tool": "mantis_get_enums",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_get_issue#minimal",
+      "tool": "mantis_get_issue",
+      "arguments": {
+        "issue_id": 1
+      }
+    },
+    {
+      "id": "mantis_get_issue#invalid-args",
+      "tool": "mantis_get_issue",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_get_issue_attachment#minimal",
+      "tool": "mantis_get_issue_attachment",
+      "arguments": {
+        "issue_id": 1,
+        "file_id": 1
+      }
+    },
+    {
+      "id": "mantis_get_issue_attachment#invalid-args",
+      "tool": "mantis_get_issue_attachment",
+      "arguments": {
+        "file_id": 1
+      }
+    },
+    {
+      "id": "mantis_get_issues#minimal",
+      "tool": "mantis_get_issues",
+      "arguments": {
+        "ids": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "mantis_get_issues#invalid-args",
+      "tool": "mantis_get_issues",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_get_project#minimal",
+      "tool": "mantis_get_project",
+      "arguments": {
+        "project_id": 1
+      }
+    },
+    {
+      "id": "mantis_get_project#invalid-args",
+      "tool": "mantis_get_project",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_list_filters#minimal",
+      "tool": "mantis_list_filters",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_list_issues#minimal",
+      "tool": "mantis_list_issues",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_list_project_users#minimal",
+      "tool": "mantis_list_project_users",
+      "arguments": {
+        "project_id": 1
+      }
+    },
+    {
+      "id": "mantis_list_project_users#invalid-args",
+      "tool": "mantis_list_project_users",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_list_projects#minimal",
+      "tool": "mantis_list_projects",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_search_index_status#minimal",
+      "tool": "mantis_search_index_status",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_search_issues#minimal",
+      "tool": "mantis_search_issues",
+      "arguments": {
+        "query": "test"
+      }
+    },
+    {
+      "id": "mantis_search_issues#invalid-args",
+      "tool": "mantis_search_issues",
+      "arguments": {}
+    },
+    {
+      "id": "mantis_whoami#minimal",
+      "tool": "mantis_whoami",
+      "arguments": {}
+    }
+  ],
+  "skipped": [
+    {
+      "tool": "mantis_add_note",
+      "reason": "name suggests side effects (\"add\")"
+    },
+    {
+      "tool": "mantis_add_relationship",
+      "reason": "name suggests side effects (\"add\")"
+    },
+    {
+      "tool": "mantis_assign_issue",
+      "reason": "name suggests side effects (\"assign\")"
+    },
+    {
+      "tool": "mantis_rebuild_search_index",
+      "reason": "name suggests side effects (\"rebuild\")"
+    },
+    {
+      "tool": "mantis_remove_relationship",
+      "reason": "name suggests side effects (\"remove\")"
+    },
+    {
+      "tool": "mantis_resolve_issue",
+      "reason": "name suggests side effects (\"resolve\")"
+    },
+    {
+      "tool": "mantis_update_issue",
+      "reason": "name suggests side effects (\"update\")"
+    }
+  ],
+  "normalize": {},
+  "expectedDiffs": [],
+  "timeoutMs": 30000,
+  "baselineNoise": []
+}

@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import type { MantisRestClient } from '../mantis.js';
@@ -8,7 +8,7 @@ import {
   matchesDateFilter,
   type DateFilter,
 } from '../date-filter.js';
-import { handler, jsonResult, runWithConcurrency } from '../tools/shared.js';
+import { handler, integer, jsonResult, registerTool, runWithConcurrency } from '../tools/shared.js';
 import type { Embedder } from './embedder.js';
 import { extractSnippet, extractTerms, hasTermMatch, highlightText } from './highlight.js';
 import type { VectorStore } from './store.js';
@@ -38,18 +38,17 @@ export function registerSearchTools(
   store: VectorStore,
   embedder: Embedder,
 ): void {
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_search_issues',
     {
       title: 'Semantic issue search',
       description:
         'Search issues by natural-language meaning (not keywords), useful to find similar/duplicate incidents. ' +
         'The index must be built first with mantis_rebuild_search_index. Without "select" only id+score are returned.',
-      inputSchema: {
+      inputSchema: z.object({
         query: z.string().min(1).describe('Natural-language query.'),
-        top_n: z
-          .number()
-          .int()
+        top_n: integer
           .positive()
           .max(50)
           .optional()
@@ -64,7 +63,7 @@ export function registerSearchTools(
           .preprocess(coerceBool, z.boolean().optional())
           .describe('If true, add a "highlights" field with query terms bolded.'),
         ...dateFilterSchema,
-      },
+      }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
     },
     handler(
@@ -170,13 +169,14 @@ export function registerSearchTools(
     ),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_search_index_status',
     {
       title: 'Search index status',
       description:
         'Fill level of the semantic index: indexed vs. total issues, plus last sync timestamp.',
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
     },
     handler(async () => {
@@ -192,23 +192,19 @@ export function registerSearchTools(
     }),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     'mantis_rebuild_search_index',
     {
       title: 'Rebuild semantic search index',
       description:
         'Builds/updates the semantic search index from Mantis issues. Use full=true to clear and rebuild from scratch. First run downloads the embedding model (may take a minute).',
-      inputSchema: {
-        project_id: z
-          .number()
-          .int()
-          .positive()
-          .optional()
-          .describe('Only index issues from this project.'),
+      inputSchema: z.object({
+        project_id: integer.positive().optional().describe('Only index issues from this project.'),
         full: z
           .preprocess(coerceBool, z.boolean().optional())
           .describe('Clear the index and rebuild (default false).'),
-      },
+      }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     handler(async ({ project_id, full }) => {
